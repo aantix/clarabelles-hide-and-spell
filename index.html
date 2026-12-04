@@ -125,7 +125,7 @@ function clip(name,fallback,r){
 function tts(t,r){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=r||.85;u.pitch=1.15;speechSynthesis.speak(u);}catch(e){}}
 function speak(t,r){if(TALK[t])return clip(TALK[t],t,r);if(t.indexOf("Clarabelle! Can you hear")>-1)return clip("hi",t,r);tts(t,r);}
 function cur(){return list[i]}
-function sayWord(){if(mode==="dict"){clip("dict",DICTATION.s,.6);return;}const c=cur();if(c)clip("w_"+c.w,c.w+". "+c.s+" "+c.w+".");}
+function sayWord(){if(mode==="dict"){clip("dict",DICTATION.s,.6);return;}const c=cur();if(c===DICTATION){clip("dict",c.s,.6);return;}if(c)clip("w_"+c.w,c.w+". "+c.s+" "+c.w+".");}
 function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a;}
 function $(id){return document.getElementById(id)}
 function show(id){["menu","game","done"].forEach(x=>$(x).classList.toggle("hidden",x!==id));}
