@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Clarabelle's Hide and Spell</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;font-family:Chalkboard,"Chalkboard SE","Comic Sans MS",cursive;color:#fff;
+background:repeating-linear-gradient(45deg,#0f5132 0 26px,#11603b 26px 52px);overflow-x:hidden;text-align:center}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.flake{position:absolute;top:-20px;opacity:.9;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.wrap{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:14px}
+h1{font-size:33px;margin:8px 0 2px;text-shadow:3px 3px 0 #c1121f}
+.sub{font-size:17px;margin:0 0 10px;color:#ffe08a}
+.card{background:rgba(0,0,0,.25);border:3px solid #ffd23f;border-radius:20px;padding:14px;margin:10px 0}
+.secret{background:#fff8e1;color:#5a2a00;border:3px dashed #c1121f;text-align:left;font-size:16px;line-height:1.5}
+.secret b{color:#c1121f}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:16px;font-size:20px;padding:12px 16px;margin:6px;color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.mode{display:block;width:100%;margin:10px 0;background:#c1121f;font-size:21px;text-align:left}
+.mode.g{background:#1b8a3a}.mode.y{background:#e09f00}.mode.p{background:#7b2cbf}.mode.b{background:#1d4e89}
+.mode small{display:block;font-size:15px;opacity:.9}
+.hear{background:#1b8a3a;font-size:22px}
+.back{background:#555;font-size:16px}
+.slots{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:12px 0;min-height:56px}
+.slot{width:40px;height:52px;border-radius:10px;background:#fff;color:#0f5132;font-size:30px;line-height:52px;font-weight:bold;border:3px solid #ffd23f}
+.tiles{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.tile{width:54px;height:58px;font-size:28px;background:#c1121f;padding:0;margin:3px;border:3px solid #ffd23f}
+.tile.used{opacity:.25;pointer-events:none}
+.choice{display:block;width:100%;font-size:28px;background:#fff;color:#0f5132;border:4px solid #1b8a3a;margin:9px 0}
+.choice.wrong{background:#ffb3b3;border-color:#c1121f}.choice.right{background:#b7f5c4}
+.check{display:block;width:100%;font-size:20px;background:#fff;color:#0f5132;border:4px solid #e09f00;margin:8px 0;text-align:left}
+.check.on{background:#b7f5c4;border-color:#1b8a3a}
+.word-show{font-size:38px;letter-spacing:3px;margin:8px 0;color:#ffe08a}
+.sentence{font-size:30px;color:#0f5132;background:#fff8e1;border-radius:14px;padding:12px;margin:10px 0}
+.msg{font-size:21px;min-height:32px;margin:8px 0}
+.hint{font-size:17px;color:#ffe08a;min-height:24px}
+.stats{display:flex;justify-content:space-between;font-size:18px}
+.spots{font-size:28px;min-height:40px;letter-spacing:2px}
+.hidden{display:none}
+.big{font-size:60px}
+</style>
+</head>
+<body>
+<div id="snow"></div>
+<div class="wrap">
+  <h1>🧝‍♀️ Clarabelle's Hide &amp; Spell 🎄</h1>
+  <p class="sub">Clarabelle is hiding! Spell a word to find her spot.</p>
+
+  <div id="menu">
+    <div class="card secret">
+      <b>🧝‍♀️ Clarabelle's Secret: BOSSY R!</b><br>
+      When <b>r</b> comes after a vowel, it bosses the vowel and changes its sound.<br>
+      🐦 <b>er, ir, ur</b> all say /er/: h<b>er</b>, b<b>ir</b>d, f<b>ur</b>. Same sound, 3 spellings, so you have to remember which one!<br>
+      🚗 <b>ar</b> says /ar/: c<b>ar</b>, b<b>ar</b><br>
+      🏪 <b>or</b> says /or/: st<b>or</b>e, ch<b>or</b>e<br>
+      ⭐ <b>Tricky word:</b> all (a-l-l)<br>
+      <b>✏️ Dictation:</b> All the girls had purses.
+    </div>
+    <button class="mode" onclick="start('find')">🔎 Find Clarabelle<small>Hear the word, spell it with letter tiles</small></button>
+    <button class="mode g" onclick="start('boss')">👑 Bossy R Hat<small>Pick the right team: er, ir, ur, ar or or</small></button>
+    <button class="mode y" onclick="start('sort')">🍬 Candy Cane Sort<small>Which sound jar does the word go in?</small></button>
+    <button class="mode p" onclick="start('note')">💌 Clarabelle's Notes<small>Find the word she spelled right</small></button>
+    <button class="mode b" onclick="startDict()">✏️ Dictation Time<small>Write the sentence on paper, then check it</small></button>
+    <p id="bests" style="font-size:16px;color:#ffe08a"></p>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="stats"><span id="prog"></span><span>🔔 <span id="score">0</span></span></div>
+    <div class="spots" id="spots"></div>
+    <div class="card">
+      <div id="prompt" style="font-size:19px"></div>
+      <button class="hear" id="hearBtn" onclick="sayWord()">🔊 Hear it</button>
+      <div id="area"></div>
+      <div class="msg" id="msg"></div>
+      <div class="hint" id="hint"></div>
+    </div>
+    <button class="back" onclick="menu()">🏠 Back</button>
+  </div>
+
+  <div id="done" class="hidden card">
+    <div class="big">🧝‍♀️🎄🔔</div>
+    <h2 id="doneTitle"></h2>
+    <p id="doneText" style="font-size:20px"></p>
+    <button class="hear" onclick="again()">🔁 Play again</button>
+    <button class="back" onclick="menu()">🏠 Menu</button>
+  </div>
+</div>
+
+<script>
+const WORDS=[
+ {w:"stir",pre:"st",team:"ir",post:"",opts:["ir","er","ur"],snd:"er",s:"Clarabelle helped stir the hot cocoa.",bad:["ster","stur"],tip:"s-t-IR. The bird ir!"},
+ {w:"fur",pre:"f",team:"ur",post:"",opts:["ur","er"],snd:"er",s:"Lucy has soft golden fur.",bad:["ferr","furre"],tip:"f-UR. Short and furry!"},
+ {w:"nerve",pre:"n",team:"er",post:"ve",opts:["er","ir","ur"],snd:"er",s:"It took a lot of nerve for Clarabelle to sit by Lucy.",bad:["nurve","nirve"],tip:"n-ER-ve. Don't forget the silent e!"},
+ {w:"car",pre:"c",team:"ar",post:"",opts:["ar","or","er"],snd:"ar",s:"Clarabelle drove a tiny toy car.",bad:["kar","carr"],tip:"c-AR. ar says /ar/."},
+ {w:"bird",pre:"b",team:"ir",post:"d",opts:["ir","er","ur"],snd:"er",s:"A red bird sang outside the window.",bad:["burd","berd"],tip:"b-IR-d. The bird ir!"},
+ {w:"store",pre:"st",team:"or",post:"e",opts:["or","ur","oor"],snd:"or",s:"Clarabelle wants to visit the candy store.",bad:["stor","stoar"],tip:"st-OR-e. Silent e at the end!"},
+ {w:"shirt",pre:"sh",team:"ir",post:"t",opts:["ir","er","ur"],snd:"er",s:"Clarabelle wore a striped shirt.",bad:["shert","shurt"],tip:"sh-IR-t. Like bird!"},
+ {w:"serve",pre:"s",team:"er",post:"ve",opts:["er","ir","ur"],snd:"er",s:"The elves serve cookies at the North Pole.",bad:["surve","sirve"],tip:"s-ER-ve. Silent e at the end, like nerve!"},
+ {w:"turn",pre:"t",team:"ur",post:"n",opts:["ur","ir"],snd:"er",s:"It is your turn to open a present.",bad:["tirn","turne"],tip:"t-UR-n. Like fur!"},
+ {w:"bar",pre:"b",team:"ar",post:"",opts:["ar","or","er"],snd:"ar",s:"Clarabelle ate a chocolate bar.",bad:["barr","bahr"],tip:"b-AR. Like car!"},
+ {w:"girl",pre:"g",team:"ir",post:"l",opts:["ir","er"],snd:"er",s:"Aurora is a girl who loves volleyball.",bad:["gerl","girle"],tip:"g-IR-l. Like bird!"},
+ {w:"chore",pre:"ch",team:"or",post:"e",opts:["or","ur"],snd:"or",s:"Clarabelle finished her chore at the North Pole.",bad:["chor","choar"],tip:"ch-OR-e. Like store!"},
+ {w:"purse",pre:"p",team:"ur",post:"se",opts:["ur","er","ir"],snd:"er",s:"Clarabelle hid a candy cane in Mom's purse.",bad:["perse","pirse"],tip:"p-UR-se. Silent e at the end!"},
+ {w:"hurt",pre:"h",team:"ur",post:"t",opts:["ur","er","ir"],snd:"er",s:"Clarabelle did not get hurt when she slid down the tree.",bad:["hert","hirt"],tip:"h-UR-t. Like fur!"},
+ {w:"all",tricky:true,s:"Clarabelle loves all of you!",bad:["aul","aull"],tip:"Tricky word: a-l-l. Two l's!"}
+];
+const DICTATION={w:"All the girls had purses.",s:"All the girls had purses.",bad:["All the gerls had purses.","All the girls had perses."],tip:"girls has IR like bird. purses has UR like fur."};
+const DCHECK=["A capital A at the start","all has two l's: a-l-l","girls: g-IR-l-s","purses: p-UR-s-e-s","A period at the end ."];
+const JARS=[["er","🐦 er / ir / ur  (/er/)"],["ar","🚗 ar  (/ar/)"],["or","🏪 or  (/or/)"]];
+const SPOTS=["🍪","🧦","🎁","🛷","📚","🧸","🍫","🚗","🪴","🛁","🎄","🧺","👜","🏀","⭐","🔔"];
+let mode="",list=[],i=0,score=0,tries=0,picked=[],locked=false,ticks=[];
+
+function speak(t,r){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=r||.85;u.pitch=1.15;speechSynthesis.speak(u);}catch(e){}}
+function cur(){return list[i]}
+function sayWord(){if(mode==="dict"){speak(DICTATION.s,.6);return;}const c=cur();if(c)speak(c.w+". "+c.s+" "+c.w+".");}
+function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a;}
+function $(id){return document.getElementById(id)}
+function show(id){["menu","game","done"].forEach(x=>$(x).classList.toggle("hidden",x!==id));}
+function again(){mode==="dict"?startDict():start(mode)}
+
+function menu(){show("menu");const n={find:"🔎",boss:"👑",sort:"🍬",note:"💌",dict:"✏️"};let t=[];for(const m in n){const b=localStorage.getItem("chs-best-"+m);if(b)t.push(n[m]+" best: "+b);}$("bests").textContent=t.join("   ");}
+
+function start(m){
+  mode=m;score=0;i=0;
+  let pool=WORDS;
+  if(m==="boss"||m==="sort")pool=WORDS.filter(x=>!x.tricky);
+  if(m==="note")pool=WORDS.concat([DICTATION]);
+  list=shuffle(pool);show("game");$("hearBtn").classList.remove("hidden");next(true);
+}
+function next(first){
+  if(!first)i++;
+  if(i>=list.length)return finish();
+  tries=0;picked=[];locked=false;$("msg").textContent="";$("hint").textContent="";
+  $("prog").textContent="🧝‍♀️ "+(i+1)+" / "+list.length;$("score").textContent=score;
+  $("spots").textContent=SPOTS.slice(0,score).join("");
+  ({find:drawFind,boss:drawBoss,sort:drawSort,note:drawNote})[mode]();
+  setTimeout(sayWord,300);
+}
+function correct(){
+  locked=true;
+  const spot=SPOTS[score%SPOTS.length];
+  if(tries===0){score++;$("msg").textContent="🎉 You found Clarabelle by the "+spot+"!";}
+  else $("msg").textContent="✅ You got it! Keep looking!";
+  $("score").textContent=score;$("spots").textContent=SPOTS.slice(0,score).join("");
+  speak(tries===0?"You found me!":"You got it!");
+  setTimeout(()=>next(false),1300);
+}
+function miss(h){
+  tries++;const c=cur();
+  if(tries===1)$("hint").textContent="💡 "+h;
+  else $("hint").textContent="👀 Peek: "+c.w.toUpperCase()+"  ("+c.tip+")";
+  $("msg").textContent="❄️ Not there! Try again!";
+}
+
+/* MODE 1: hear and spell with tiles + one decoy */
+function drawFind(){
+  const c=cur();
+  $("prompt").textContent="Listen, then spell the word to find Clarabelle!";
+  const letters=c.w.split("");
+  const decoys="bcdfghjkmnpstvwz".split("").filter(l=>!letters.includes(l));
+  const tiles=shuffle(letters.concat([decoys[Math.floor(Math.random()*decoys.length)]]));
+  let h='<div class="slots" id="slots">'+letters.map(()=>'<div class="slot"></div>').join("")+'</div><div class="tiles">';
+  tiles.forEach((l,k)=>{h+='<button class="tile" id="t'+k+'" onclick="tapTile('+k+',\''+l+'\')">'+l+'</button>';});
+  h+='</div><button class="back" onclick="undo()">⬅️ Undo</button>';
+  $("area").innerHTML=h;
+}
+function tapTile(k,l){
+  if(locked)return;const c=cur();
+  if(picked.length>=c.w.length)return;
+  picked.push({k:k,l:l});$("t"+k).classList.add("used");
+  $("slots").children[picked.length-1].textContent=l;
+  if(picked.length===c.w.length){
+    if(picked.map(p=>p.l).join("")===c.w)correct();
+    else{miss(c.tricky?c.tip:"Listen for the bossy R team! "+c.tip);setTimeout(clearFind,700);}
+  }
+}
+function undo(){if(locked||!picked.length)return;const p=picked.pop();$("t"+p.k).classList.remove("used");$("slots").children[picked.length].textContent="";}
+function clearFind(){picked.forEach(p=>$("t"+p.k).classList.remove("used"));picked=[];[...$("slots").children].forEach(s=>s.textContent="");}
+
+/* MODE 2: pick the bossy R team */
+function drawBoss(){
+  const c=cur();
+  $("prompt").textContent="Which Bossy R team fills the gap?";
+  let h='<div class="word-show">'+c.pre+'__'+c.post+'</div>';
+  shuffle(c.opts).forEach(t=>{h+='<button class="choice" onclick="pickBoss(this,\''+t+'\')">'+c.pre+t+c.post+'</button>';});
+  $("area").innerHTML=h;
+}
+function pickBoss(btn,t){
+  if(locked)return;const c=cur();
+  if(t===c.team){btn.classList.add("right");correct();}
+  else{btn.classList.add("wrong");miss("er, ir and ur sound the same, so remember the word! "+c.tip);}
+}
+
+/* MODE 3: sound jar sort */
+function drawSort(){
+  const c=cur();
+  $("prompt").textContent="Drop it in the right candy jar! Which sound do you hear?";
+  let h='<div class="word-show">'+c.w+'</div>';
+  JARS.forEach(j=>{h+='<button class="choice" onclick="pickSort(this,\''+j[0]+'\')">🍬 '+j[1]+'</button>';});
+  $("area").innerHTML=h;
+}
+function pickSort(btn,snd){
+  if(locked)return;const c=cur();
+  if(snd===c.snd){btn.classList.add("right");correct();}
+  else{btn.classList.add("wrong");miss("Say it slowly. The bossy R team is "+c.team.toUpperCase()+".");}
+}
+
+/* MODE 4: Clarabelle's notes (spot the right spelling) */
+function drawNote(){
+  const c=cur();
+  $("prompt").textContent="Clarabelle wrote 3 notes. Only ONE is spelled right!";
+  let h="";
+  shuffle([c.w].concat(c.bad)).forEach(w=>{h+='<button class="choice" onclick="pickNote(this,\''+w+'\')">'+w+'</button>';});
+  $("area").innerHTML=h;
+}
+function pickNote(btn,w){
+  if(locked)return;const c=cur();
+  if(w===c.w){btn.classList.add("right");correct();}
+  else{btn.classList.add("wrong");miss("Oops, that note has a mistake! "+c.tip);}
+}
+
+/* MODE 5: dictation on PAPER, then self-check */
+function startDict(){
+  mode="dict";score=0;list=[DICTATION];i=0;locked=false;show("game");
+  $("prog").textContent="✏️ Dictation";$("score").textContent=0;$("spots").textContent="";$("msg").textContent="";$("hint").textContent="";
+  $("prompt").innerHTML="📝 Grab a paper and pencil!<br>Listen to Clarabelle's sentence and WRITE it.<br>Tap 🔊 as many times as you need.";
+  $("area").innerHTML='<button class="mode g" style="text-align:center" onclick="showCheck()">✅ I wrote it! Check my paper</button>';
+  setTimeout(sayWord,300);
+}
+function showCheck(){
+  ticks=DCHECK.map(()=>false);
+  $("prompt").textContent="Hold your paper next to Clarabelle's. Tap each thing you got right!";
+  let h='<div class="sentence">'+DICTATION.s+'</div>';
+  DCHECK.forEach((t,k)=>{h+='<button class="check" id="c'+k+'" onclick="tick('+k+')">⬜ '+t+'</button>';});
+  h+='<button class="hear" onclick="finishDict()">🎁 Done checking</button>';
+  $("area").innerHTML=h;
+}
+function tick(k){ticks[k]=!ticks[k];const b=$("c"+k);b.classList.toggle("on",ticks[k]);b.textContent=(ticks[k]?"✅ ":"⬜ ")+DCHECK[k];score=ticks.filter(Boolean).length;$("score").textContent=score;}
+function finishDict(){
+  show("done");
+  const n=ticks.filter(Boolean).length,key="chs-best-dict",best=Math.max(n,+(localStorage.getItem(key)||0));
+  localStorage.setItem(key,best);
+  const perfect=n===DCHECK.length;
+  $("doneTitle").textContent=perfect?"🌟 PERFECT sentence! Clarabelle is telling Santa! 🌟":"✏️ Good try! Fix what's missing and write it once more.";
+  $("doneText").textContent="You got "+n+" of "+DCHECK.length+" checks. Best: "+best;
+  speak(perfect?"Perfect! I'm telling Santa!":"Good try! Write it one more time.");
+}
+
+function finish(){
+  show("done");
+  const key="chs-best-"+mode,best=Math.max(score,+(localStorage.getItem(key)||0));
+  localStorage.setItem(key,best);
+  const perfect=score===list.length;
+  $("doneTitle").textContent=perfect?"🌟 PERFECT! You found Clarabelle every time! 🌟":"🎄 Great hunting, elf helper! 🎄";
+  $("doneText").textContent="You found her "+score+" of "+list.length+" times on the first try! Best: "+best;
+  speak(perfect?"Perfect! You found me every time!":"Great job, elf helper!");
+}
+
+(function snow(){const s=$("snow");if(!s||!s.appendChild)return;const e=["❄","❄","❄","🍬","⭐"];for(let k=0;k<30;k++){const f=document.createElement("div");f.className="flake";f.textContent=e[k%e.length];f.style.left=(Math.random()*100)+"vw";f.style.fontSize=(10+Math.random()*16)+"px";f.style.animationDuration=(6+Math.random()*8)+"s";f.style.animationDelay=(-Math.random()*10)+"s";s.appendChild(f);}})();
+menu();
+</script>
+</body>
+</html>
