@@ -59,8 +59,8 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
       ⭐ <b>Tricky word:</b> all (a-l-l)<br>
       <b>✏️ Dictation:</b> All the girls had purses.
     </div>
-    <button class="hear" style="width:100%" onclick="speak('Hi! It is me, Clarabelle! Can you hear me?')">🔊 Sound check: tap to hear Clarabelle</button>
-    <p style="font-size:15px;color:#ffe08a;margin:2px 0 8px">No sound? Turn the volume up and flip the silent switch OFF (no orange showing).</p>
+    <button class="hear" style="width:100%" onclick="clip('hi','Hi! It is me, Clarabelle! Can you hear me?')">🔊 Sound check: tap to hear Clarabelle</button>
+    <p style="font-size:15px;color:#ffe08a;margin:2px 0 8px">No sound? Turn the volume UP. 🔊</p>
     <button class="mode" onclick="start('find')">🔎 Find Clarabelle<small>Hear the word, spell it with letter tiles</small></button>
     <button class="mode g" onclick="start('boss')">👑 Bossy R Hat<small>Pick the right team: er, ir, ur, ar or or</small></button>
     <button class="mode y" onclick="start('sort')">🍬 Candy Cane Sort<small>Which sound jar does the word go in?</small></button>
@@ -115,12 +115,17 @@ const JARS=[["er","🐦 er / ir / ur  (/er/)"],["ar","🚗 ar  (/ar/)"],["or","�
 const SPOTS=["🍪","🧦","🎁","🛷","📚","🧸","🍫","🚗","🪴","🛁","🎄","🧺","👜","🏀","⭐","🔔"];
 let mode="",list=[],i=0,score=0,tries=0,picked=[],locked=false,ticks=[];
 
-let VOICE=null;
-function pickVoice(){try{const v=speechSynthesis.getVoices()||[];VOICE=v.find(x=>/^en(-|_)US/i.test(x.lang)&&/Samantha|Google US|Female/i.test(x.name))||v.find(x=>/^en/i.test(x.lang))||null;}catch(e){}}
-try{pickVoice();if(window.speechSynthesis&&"onvoiceschanged" in speechSynthesis)speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}
-function speak(t,r){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";if(VOICE)u.voice=VOICE;u.rate=r||.85;u.pitch=1.15;u.volume=1;speechSynthesis.speak(u);}catch(e){}}
+/* Real recorded audio (iPhone-safe: plays from a tap like music; Web Speech is the backup) */
+const AUD=new Audio();AUD.preload="auto";AUD.setAttribute("playsinline","");
+const TALK={"You found me!":"found","You got it!":"gotit","Perfect! You found me every time!":"perfect","Great job, elf helper!":"great","Perfect! I'm telling Santa!":"dperfect","Good try! Write it one more time.":"dtry"};
+function clip(name,fallback,r){
+  try{AUD.pause();AUD.src="audio/"+name+".m4a";AUD.currentTime=0;const p=AUD.play();
+    if(p&&p.catch)p.catch(()=>tts(fallback,r));}catch(e){tts(fallback,r);}
+}
+function tts(t,r){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=r||.85;u.pitch=1.15;speechSynthesis.speak(u);}catch(e){}}
+function speak(t,r){if(TALK[t])return clip(TALK[t],t,r);if(t.indexOf("Clarabelle! Can you hear")>-1)return clip("hi",t,r);tts(t,r);}
 function cur(){return list[i]}
-function sayWord(){if(mode==="dict"){speak(DICTATION.s,.6);return;}const c=cur();if(c)speak(c.w+". "+c.s+" "+c.w+".");}
+function sayWord(){if(mode==="dict"){clip("dict",DICTATION.s,.6);return;}const c=cur();if(c)clip("w_"+c.w,c.w+". "+c.s+" "+c.w+".");}
 function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]];}return a;}
 function $(id){return document.getElementById(id)}
 function show(id){["menu","game","done"].forEach(x=>$(x).classList.toggle("hidden",x!==id));}
